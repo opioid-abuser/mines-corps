@@ -354,7 +354,94 @@ const achievements = [
         },
         points: 10
     },
-
+    // --- Astéroïdes minés ---
+    {
+        id: 'ast1',
+        name: 'First Asteroid',
+        desc: 'Mine your first asteroid',
+        condition: () => totalAsteroidsMined >= 1,
+        reward() {
+            achievementBonuses.crystalProd += 0.05;
+        },
+        points: 1
+    },
+    {
+        id: 'ast5',
+        name: 'Asteroid Explorer',
+        desc: 'Mine 5 asteroids',
+        condition: () => totalAsteroidsMined >= 5,
+        reward() {
+            achievementBonuses.metalProd += 0.05;
+        },
+        points: 1
+    },
+    {
+        id: 'ast10',
+        name: 'Seasoned Miner',
+        desc: 'Mine 10 asteroids',
+        condition: () => totalAsteroidsMined >= 10,
+        reward() {
+            achievementBonuses.deuteriumProd += 0.05;
+        },
+        points: 1
+    },
+    {
+        id: 'ast25',
+        name: 'Space Veteran',
+        desc: 'Mine 25 asteroids',
+        condition: () => totalAsteroidsMined >= 25,
+        reward() {
+            achievementBonuses.titaniteProd += 0.05;
+        },
+        points: 1
+    },
+    {
+        id: 'ast50',
+        name: 'Asteroid Hunter',
+        desc: 'Mine 50 asteroids',
+        condition: () => totalAsteroidsMined >= 50,
+        reward() {
+            achievementBonuses.crystalProd += 0.1;
+            achievementBonuses.metalProd += 0.1;
+        },
+        points: 1
+    },
+    {
+        id: 'ast100',
+        name: 'Belt Dominator',
+        desc: 'Mine 100 asteroids',
+        condition: () => totalAsteroidsMined >= 100,
+        reward() {
+            achievementBonuses.deuteriumProd += 0.1;
+            achievementBonuses.titaniteProd += 0.1;
+        },
+        points: 1
+    },
+    {
+        id: 'ast250',
+        name: 'Galactic Miner',
+        desc: 'Mine 250 asteroids',
+        condition: () => totalAsteroidsMined >= 250,
+        reward() {
+            achievementBonuses.crystalProd += 0.15;
+            achievementBonuses.metalProd += 0.15;
+            achievementBonuses.deuteriumProd += 0.15;
+        },
+        points: 1
+    },
+    {
+        id: 'ast500',
+        name: 'Master of the Belt',
+        desc: 'Mine 500 asteroids',
+        condition: () => totalAsteroidsMined >= 500,
+        reward() {
+            achievementBonuses.crystalProd += 0.2;
+            achievementBonuses.metalProd += 0.2;
+            achievementBonuses.deuteriumProd += 0.2;
+            achievementBonuses.titaniteProd += 0.2;
+        },
+        points: 1
+    },
 
 ];
 

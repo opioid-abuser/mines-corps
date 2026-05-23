@@ -118,13 +118,13 @@ function buildTabEnergy() {
             <div class="section-title">Deuterium Tank</div>
             <div><span id="storageLevelText">Lvl. 1</span> / <span id="storageMaxLevel">10</span></div>
             <div>Capacity : <span id="storageCapacityText">40</span></div>
-            <button id="upgradeStorageBtn">Buy one level</button>
+            <div class="storage-controls"><button id="upgradeStorageBtn">Buy one level</button></div>
         </div>
         <div class="panel-section" id="centraleSection" style="display:none;">
             <div class="section-title">Power plant</div>
             <div>Lvl. <span id="powerPlantLevel">0</span> / <span id="powerPlantMaxLevel">10</span></div>
-            <div>Consumption : <span id="deuteriumConsume">0</span>/sec</div>
-            <div>Production : <span id="energyProd">0</span>/sec</div>
+            <div>Deuterium consumption : <span id="deuteriumConsume">0</span>/sec</div>
+            <div>Energy production : <span id="energyProd">0</span>/sec</div>
             <div class="centrale-controls">
                 <button id="buyPowerPlantBtn">Buy one level</button>
                 <button id="downgradePowerPlantBtn">Destroy one level (-1)</button>
@@ -172,6 +172,129 @@ function buildTabTitanite() {
     fillTitaniteUpgrades();
     fillAutomationGrid();
     document.getElementById('buyTitaniteBtn').addEventListener('click', buyTitaniteMine);
+}
+
+// Onglet 4 : Nanite
+function buildTabNanite() {
+    const tab = document.getElementById('tab-nanite');
+    if (!tab) return;
+    tab.innerHTML = `
+        <div class="panel-section">
+            <div class="section-title">Nanite Factory (level ${nanitePlantLevel}/3)</div>
+            <div class="mine-grid" id="nanitePlantGrid"></div>
+        </div>
+        <div class="panel-section">
+            <div class="section-title">Buildings</div>
+            <div class="upgrades-grid" id="naniteBuildingsGrid"></div>
+        </div>
+    `;
+    updateNanitePlantUI();
+    updateNaniteBuildingsUI();
+}
+
+function buildTabSpace() {
+    const tab = document.getElementById('tab-space');
+    if (!tab) return;
+    tab.innerHTML = `
+        <div class="panel-section">
+            <div class="section-title">Space Mining</div>
+            <div id="spaceMissionStatus">
+                ${missionState ? renderMissionStatus() : 'No active mission.'}
+            </div>
+        <button class="mine-buy-btn" id="launchMissionBtn" ${missionState ? 'disabled' : ''}>Launch Mission (${formatNumber(getSpaceDeuteriumCost())} deuterium)</button>        </div>
+        <button class="mine-buy-btn" id="toggleAutoLaunchBtn" style="display:none;">
+            ${spaceAutoLaunch ? 'Auto ON' : 'Auto OFF'}
+        </button>
+        <div class="panel-section">
+            <div class="section-title">Space Upgrades</div>
+            <div class="upgrades-grid" id="spaceUpgradesGrid"></div>
+        </div>
+    `;
+
+    document.getElementById('launchMissionBtn').addEventListener('click', () => {
+        if (startSpaceMission()) {
+            buildTabSpace();
+            updateUI();
+        }
+    });
+    const autoBtn = document.getElementById('toggleAutoLaunchBtn');
+    if (spaceFleetSize >= 2) {
+        autoBtn.style.display = '';
+        autoBtn.addEventListener('click', () => {
+            spaceAutoLaunch = !spaceAutoLaunch;
+            buildTabSpace();
+        });
+    } else {
+        autoBtn.style.display = 'none';
+    }
+
+    fillSpaceUpgrades();
+}
+
+function renderMissionStatus() {
+    if (!missionState) return 'No active mission.';
+    let stageText = '';
+    let stageNumber = 1;
+    let progressPercent = 0;
+
+    if (missionState.stage === 'traveling') {
+        stageText = 'Traveling to asteroid';
+        stageNumber = 1;
+        progressPercent = (missionState.progress / missionState.travelTime) * 100;
+    } else if (missionState.stage === 'mining') {
+        stageText = 'Mining asteroid';
+        stageNumber = 2;
+        progressPercent = (missionState.progress / missionState.miningTime) * 100;
+    } else if (missionState.stage === 'returning') {
+        stageText = 'Returning to planet';
+        stageNumber = 3;
+        progressPercent = (missionState.progress / missionState.travelTime) * 100;
+    }
+
+    return `
+        <div>Step ${stageNumber}/3: ${stageText} (${progressPercent.toFixed(0)}%)</div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${progressPercent}%"></div></div>
+        <div>Asteroid: ${formatNumber(missionState.asteroidResources.crystal)} crystal, ${formatNumber(missionState.asteroidResources.metal)} metal, ${formatNumber(missionState.asteroidResources.titanite)} titanite</div>
+    `;
+}
+
+function fillSpaceUpgrades() {
+    const grid = document.getElementById('spaceUpgradesGrid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    spaceUpgradesData.forEach(su => {
+        const row = document.createElement('div');
+        row.className = 'upgrade-row';
+        const costValue = su.costType === 'energy' ? getFleetCost() : Decimal.floor(new Decimal(su.baseCost).times(Decimal.pow(su.costMult, su.level())));
+        const canAfford = su.costType === 'energy' ? resources.energy.gte(costValue) : resources.titanite.gte(costValue);
+        const maxed = su.level() >= su.maxLevel;
+        row.innerHTML = `
+            <div class="upgrade-info">
+                <div class="upgrade-name-line">${su.name}</div>
+                <div class="upgrade-level-line">Niv. ${su.level()}/${su.maxLevel}</div>
+                <div class="upgrade-desc-line">${su.getDescription()}</div>
+            </div>
+            <div class="upgrade-cost">
+                <span>${formatNumber(costValue)} ${su.costType}</span>
+            </div>
+            <div class="upgrade-actions">
+                <button class="upgrade-buy buy-space" data-id="${su.id}" ${maxed || !canAfford ? 'disabled' : ''}>
+                    ${maxed ? 'MAX' : 'Acheter'}
+                </button>
+            </div>
+        `;
+        grid.appendChild(row);
+    });
+
+    grid.querySelectorAll('.buy-space').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const su = spaceUpgradesData.find(u => u.id === btn.dataset.id);
+            if (su && su.buy()) {
+                buildTabSpace();
+                updateUI();
+            }
+        });
+    });
 }
 
 // Remplissage des grilles d'améliorations
@@ -261,6 +384,7 @@ function fillAutomationGrid() {
     const container = document.getElementById('automationGrid');
     container.innerHTML = '';
     automations.forEach(auto => {
+        if (auto.isVisible && !auto.isVisible()) return;
         const row = document.createElement('div');
         row.className = 'automation-row';
         row.innerHTML = `
@@ -297,6 +421,9 @@ function setupTabs() {
             if (target) target.classList.add('active');
             if (btn.dataset.tab === 'tab-nanite' && !document.getElementById('nanitePlantSection')) {
                 buildTabNanite();
+            }
+            if (btn.dataset.tab === 'tab-space' && !document.getElementById('spaceMissionStatus')) {
+                buildTabSpace();
             }
         });
     });
@@ -438,24 +565,6 @@ function showCostTableOverlay() {
     document.getElementById('costTableOverlay').style.display = 'flex';
 }
 
-// Onglet 4 : Nanite
-function buildTabNanite() {
-    const tab = document.getElementById('tab-nanite');
-    if (!tab) return;
-    tab.innerHTML = `
-        <div class="panel-section">
-            <div class="section-title">Nanite Factory (level ${nanitePlantLevel}/3)</div>
-            <div class="mine-grid" id="nanitePlantGrid"></div>
-        </div>
-        <div class="panel-section">
-            <div class="section-title">Buildings</div>
-            <div class="upgrades-grid" id="naniteBuildingsGrid"></div>
-        </div>
-    `;
-    updateNanitePlantUI();
-    updateNaniteBuildingsUI();
-}
-
 function updateNanitePlantUI() {
     const grid = document.getElementById('nanitePlantGrid');
     if (!grid) return;
@@ -532,6 +641,7 @@ function updateTabsVisibility() {
     const tabEnergy = document.getElementById('tab-btn-energy') || document.querySelector('.tab-btn[data-tab="tab-energy"]');
     const tabTitanite = document.getElementById('tab-btn-titanite') || document.querySelector('.tab-btn[data-tab="tab-titanite"]');
     const tabNanite = document.getElementById('tab-btn-nanite') || document.querySelector('.tab-btn[data-tab="tab-nanite"]');
+    const tabSpace = document.getElementById('tab-btn-space') || document.querySelector('.tab-btn[data-tab="tab-space"]');
     if (tabEnergy) {
         tabEnergy.style.display = deuteriumUnlocked ? '' : 'none';
     }
@@ -540,6 +650,9 @@ function updateTabsVisibility() {
     }
     if (tabNanite) {
         tabNanite.style.display = naniteUnlocked ? '' : 'none';
+    }
+    if (tabSpace) {
+        tabSpace.style.display = spaceTabUnlocked ? '' : 'none';
     }
 
     // Si l'onglet actif est caché, basculer sur l'onglet de base
@@ -617,9 +730,8 @@ function updateUI() {
     if (naniteBuilding2) {
         document.getElementById('mineCountBonusCrystal').textContent = '(+ bonus ' + Math.floor(minesCount.crystal * 0.8) + ')';
         document.getElementById('mineCountBonusMetal').textContent = '(+ bonus ' + Math.floor(minesCount.metal * 0.8) + ')';
-        if (deuteriumUnlocked) {
-            document.getElementById('mineCountBonusDeuterium').textContent = '(+ bonus ' + Math.floor(minesCount.deuterium * 0.8) + ')';
-        }
+        document.getElementById('mineCountBonusDeuterium').textContent = '(+ bonus ' + Math.floor(minesCount.deuterium * 0.8) + ')';
+
     }
     // Améliorations classiques
     const classicContainer = document.getElementById('classicUpgrades');
@@ -762,6 +874,7 @@ function updateUI() {
 
         autoSection.style.display = '';
         automations.forEach(auto => {
+            if (auto.isVisible && !auto.isVisible()) return;
             const buyBtn = document.getElementById(`autoBuy_${auto.id}`);
             const toggleBtn = document.getElementById(`autoToggle_${auto.id}`);
             //const statusEl = document.getElementById(`autoStatus_${auto.id}`);
@@ -769,13 +882,13 @@ function updateUI() {
             if (auto.unlocked) {
                 buyBtn.style.display = 'none';
                 toggleBtn.style.display = '';
-                toggleBtn.textContent = auto.active ? 'Désactiver' : 'Activer';
+                toggleBtn.textContent = auto.active ? 'Disable' : 'Enable';
                 toggleBtn.classList.toggle('active', auto.active);
                 //statusEl.textContent = '';
             } else {
                 buyBtn.style.display = '';
                 toggleBtn.style.display = 'none';
-                buyBtn.textContent = `Débloquer (${formatCost('energy', auto.costEnergy)} ${formatCost('titanite', auto.costTitanite)})`;
+                buyBtn.textContent = `Unlock (${formatCost('energy', auto.costEnergy)} ${formatCost('titanite', auto.costTitanite)})`;
                 buyBtn.disabled = resources.energy.lt(auto.costEnergy) || resources.titanite.lt(auto.costTitanite);
                 //statusEl.textContent = `Coût : ${formatCost('energy', auto.costEnergy)} ${formatCost('titanite', auto.costTitanite)}`;
             }
@@ -793,6 +906,25 @@ function updateUI() {
         if (droneTextEl) {
             droneTextEl.textContent = `Bonus +${droneBonus} à toutes les productions`;
         }
+    }
+
+    // Mise à jour de la mission spatiale si l'onglet est construit
+    const spaceStatusEl = document.getElementById('spaceMissionStatus');
+    if (spaceStatusEl && missionState) {
+        spaceStatusEl.innerHTML = renderMissionStatus();
+    }
+    if (spaceStatusEl && !missionState) {
+        spaceStatusEl.innerHTML = 'No active mission.';
+        const launchBtn = document.getElementById('launchMissionBtn');
+        if (launchBtn && !missionState) {
+            launchBtn.disabled = resources.deuterium.lt(getSpaceDeuteriumCost());
+            launchBtn.textContent = `Launch Mission (${formatNumber(getSpaceDeuteriumCost())} deuterium)`;
+        }
+    }
+    const autoBtn = document.getElementById('toggleAutoLaunchBtn');
+    if (autoBtn) {
+        autoBtn.style.display = (spaceFleetSize >= 2 && !missionState) ? '' : 'none';
+        autoBtn.textContent = spaceAutoLaunch ? 'Auto ON' : 'Auto OFF';
     }
 
     updateSaveInfo();

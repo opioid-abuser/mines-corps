@@ -38,6 +38,14 @@ function gameLoop(now) {
         totalProduced.titanite += titaniteProduction.times(dt).toNumber();
     }
 
+    if (spaceTabUnlocked) {
+        updateSpaceMission(dt);
+        // Auto-launch next mission if toggle is on
+        if (spaceAutoLaunch && !missionState && spaceTabUnlocked && spaceFleetSize >= 2) {
+            startSpaceMission();
+        }
+    }
+
     processAutomations(now);
     updateUI();
     const newAchievements = checkAchievements(false);

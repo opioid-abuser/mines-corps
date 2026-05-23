@@ -332,7 +332,7 @@ const naniteBuildingsData = [
         name: 'Nano-drones factory',
         desc: 'Each mine is increased by 80% of its base value',
         requiredPlantLevel: 2,
-        cost: {crystal: 3e11, metal: 3e10, deuterium: 9e7, titanite: 9e10},
+        cost: {crystal: 3e11, metal: 3e10, deuterium: 11e6, titanite: 9e10},
         isBought() {
             return naniteBuilding2;
         },
@@ -355,7 +355,7 @@ const naniteBuildingsData = [
         name: 'Spaceport',
         desc: 'Unlocks the Spaceship tab.[TBC]', // TODO
         requiredPlantLevel: 3,
-        cost: {crystal: 99e99, metal: 99e99, deuterium: 99e99, titanite: 99e99},
+        cost: {crystal: 99e9, metal: 99e9, deuterium: 9e6, titanite: 99e9},
         isBought() {
             return naniteBuilding3;
         },
@@ -371,6 +371,114 @@ const naniteBuildingsData = [
             naniteBuilding3 = true;
             spaceTabUnlocked = true;
             return true;
+        }
+    }
+];
+
+const spaceUpgradesData = [
+    {
+        id: 'fleetSize',
+        name: 'Fleet Size',
+        desc: 'Increase fleet size (more resources per asteroid)',
+        costType: 'energy',
+        baseCost: SPACE_FLEET_COST_BASE,
+        costMult: 1.8,
+        level: () => spaceFleetSize,
+        maxLevel: 20,
+        buy() {
+            const cost = getFleetCost();
+            if (resources.energy.lt(cost)) return false;
+            resources.energy = resources.energy.sub(cost);
+            spaceFleetSize++;
+            return true;
+        },
+        getDescription() {
+            const cost = getFleetCost();
+            return `Current: ${spaceFleetSize} ships (+${(spaceFleetSize * SPACE_FLEET_MULTIPLIER * 100).toFixed(0)}% loot). Next cost: ${formatNumber(cost)} energy.`;
+        }
+    },
+    {
+        id: 'miningSpeed',
+        name: 'Mining Speed',
+        desc: 'Reduce asteroid mining time by 10% per level',
+        costType: 'titanite',
+        baseCost: 22e6,
+        costMult: 2.7,
+        level: () => spaceMiningSpeedLevel,
+        maxLevel: 15,
+        buy() {
+            const cost = Decimal.floor(new Decimal(this.baseCost).times(Decimal.pow(this.costMult, spaceMiningSpeedLevel)));
+            if (resources.titanite.lt(cost)) return false;
+            resources.titanite = resources.titanite.sub(cost);
+            spaceMiningSpeedLevel++;
+            return true;
+        },
+        getDescription() {
+            const time = getSpaceMiningTime().toFixed(1);
+            return `Mining time: ${time}s.`;
+        }
+    },
+    {
+        id: 'travelSpeed',
+        name: 'Travel Speed',
+        desc: 'Reduce travel time by 15% per level',
+        costType: 'titanite',
+        baseCost: 23e6,
+        costMult: 2.5,
+        level: () => spaceTravelSpeedLevel,
+        maxLevel: 15,
+        buy() {
+            const cost = Decimal.floor(new Decimal(this.baseCost).times(Decimal.pow(this.costMult, spaceTravelSpeedLevel)));
+            if (resources.titanite.lt(cost)) return false;
+            resources.titanite = resources.titanite.sub(cost);
+            spaceTravelSpeedLevel++;
+            return true;
+        },
+        getDescription() {
+            const time = getSpaceTravelTime().toFixed(1);
+            return `Travel time: ${time}s (one way).`;
+        }
+    },
+    {
+        id: 'lootBonus',
+        name: 'Loot Bonus',
+        desc: 'Increase asteroid resources by 20% per level',
+        costType: 'titanite',
+        baseCost: 2e7,
+        costMult: 3,
+        level: () => spaceLootBonusLevel,
+        maxLevel: 10,
+        buy() {
+            const cost = Decimal.floor(new Decimal(this.baseCost).times(Decimal.pow(this.costMult, spaceLootBonusLevel)));
+            if (resources.titanite.lt(cost)) return false;
+            resources.titanite = resources.titanite.sub(cost);
+            spaceLootBonusLevel++;
+            return true;
+        },
+        getDescription() {
+            const bonus = (spaceLootBonusLevel * 20).toFixed(0);
+            return `+${bonus}% asteroid resources.`;
+        }
+    },
+    {
+        id: 'deuteriumDiscount',
+        name: 'Deuterium Discount',
+        desc: 'Reduce launch deuterium cost by 10% per level (max 90%)',
+        costType: 'titanite',
+        baseCost: 3e6,
+        costMult: 3.2,
+        level: () => spaceDeuteriumDiscountLevel,
+        maxLevel: 9,
+        buy() {
+            const cost = Decimal.floor(new Decimal(this.baseCost).times(Decimal.pow(this.costMult, spaceDeuteriumDiscountLevel)));
+            if (resources.titanite.lt(cost)) return false;
+            resources.titanite = resources.titanite.sub(cost);
+            spaceDeuteriumDiscountLevel++;
+            return true;
+        },
+        getDescription() {
+            const cost = getSpaceDeuteriumCost();
+            return `Launch cost: ${formatNumber(cost)} deuterium (~${(SPACE_DEUTERIUM_COST_PERCENT * 100).toFixed(0)}% of prod).`;
         }
     }
 ];

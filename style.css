@@ -235,14 +235,15 @@ body {
 .boost-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* Centrale & réservoir */
-.centrale-controls {
+.centrale-controls, .storage-controls {
     display: flex;
     gap: 0.5rem;
     align-items: center;
     flex-wrap: wrap;
     margin: 0.5rem 0;
 }
-.centrale-controls button {
+
+.centrale-controls button, .storage-controls button {
     padding: 0.3rem 0.8rem;
     font-size: 0.8rem;
     background: var(--button-bg);
@@ -484,6 +485,36 @@ body {
 
 .nanite-building.active {
     border-left: 4px solid #f1c40f;
+}
+
+/* Space tab */
+#tab-space .progress-bar {
+    width: 100%;
+    height: 10px;
+    background: #333;
+    border-radius: 5px;
+    margin: 0.5rem 0;
+    overflow: hidden;
+}
+
+#tab-space .progress-fill {
+    height: 100%;
+    background: #9b59b6; /* mauve foncé */
+    transition: width 0.1s linear;
+}
+
+#tab-btn-space {
+    background: #4a235a; /* mauve foncé */
+    border-color: #7d3c98;
+}
+
+#tab-btn-space.active {
+    background: #6c3483;
+}
+
+#toggleAutoLaunchBtn.active {
+    background: #4a5a4a;
+    border-color: #6a7a6a;
 }
 
 #game-footer {

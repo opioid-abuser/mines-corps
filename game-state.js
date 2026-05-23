@@ -1,5 +1,5 @@
 /*TODO change version*/
-const GAME_VERSION = "a12";
+const GAME_VERSION = "a13";
 const GITHUB_PAGE_URL = "https://github.com/opioid-abuser/mines-corps";
 
 // Settings
@@ -34,6 +34,19 @@ let naniteBuilding2 = false;
 let naniteBuilding3 = false;
 let spaceTabUnlocked = false;
 
+// Space mining
+let spaceFleetSize = 0;
+let spaceMiningSpeedLevel = 0;
+let spaceTravelSpeedLevel = 0;
+let spaceLootBonusLevel = 0;
+let spaceDeuteriumDiscountLevel = 0;
+let totalAsteroidsMined = 0;
+
+// Current mission state (one mission at a time, or you can scale with fleet size)
+let missionState = null;
+let spaceAutoLaunch = false;
+// { stage: 'traveling' | 'mining' | 'returning', progress: 0 (seconds), asteroidResources: { metal, crystal, titanite }, totalTime: float }
+
 // Coûts de base
 const BASE_COST_CRYSTAL = 10;
 const BASE_COST_METAL = 10;
@@ -41,14 +54,21 @@ const BASE_COST_DEUTERIUM = { crystal: 100, metal: 50 };
 const BASE_COST_TITANITE = { crystal: 5000, metal: 2500, deuterium: 1000 };
 const COST_GROWTH = 1.15;
 const COST_GROWTH_DEUTERIUM = 1.65
-const COST_GROWTH_TITANITE = 1.66
+const COST_GROWTH_TITANITE = 1.64
 const DEUTERIUM_PER_MINE = 0.1;
 const TITANITE_PER_MINE = 0.05;
 const NANITE_PLANT_COSTS = [
     {crystal: 1e10, metal: 1e9, deuterium: 1e6, titanite: 1e7},   // Niveau 1
-    {crystal: 1e11, metal: 3e9, deuterium: 2e6, titanite: 3e7}, // Niveau 2
-    {crystal: 2e12, metal: 7e9, deuterium: 6e6, titanite: 7e7} // Niveau 3
+    {crystal: 5e10, metal: 2e9, deuterium: 2e6, titanite: 3e7}, // Niveau 2
+    {crystal: 1e11, metal: 3e9, deuterium: 6e6, titanite: 7e7} // Niveau 3
 ];
+
+const SPACE_TRAVEL_TIME_BASE = 10; // seconds for one-way trip
+const SPACE_MINING_TIME_BASE = 15; // seconds to mine asteroid
+const SPACE_DEUTERIUM_COST_PERCENT = 0.2; // % of deuterium production per second
+const SPACE_LOOT_PERCENT = 0.3;           // % of current production per resource
+const SPACE_FLEET_COST_BASE = 3e4;        // energy cost for first fleet slot
+const SPACE_FLEET_MULTIPLIER = 0.2;       // each fleet level adds % to loot percentage
 
 // Productions calculées
 let crystalProduction = new Decimal(0);
@@ -150,8 +170,8 @@ const automations = [
         id: 'autoDeuterium',
         name: 'Deuterium mine',
         desc: 'Automatically purchase deuterium mines.',
-        costEnergy: 100,
-        costTitanite: 10,
+        costEnergy: AUTOMATION_COST_ENERGY,
+        costTitanite: AUTOMATION_COST_TITANITE,
         type: 'mine',
         target: 'deuterium',
         unlocked: false,
@@ -313,6 +333,10 @@ function processAutomations(timestamp) {
                     recalcProduction();
                 }
             }
+        } else if (auto.type === 'spaceMission') {
+            if (spaceTabUnlocked && !missionState) {
+                startSpaceMission();
+            }
         }
     }
 }
@@ -453,6 +477,94 @@ function buyNanitePlant() {
     return true;
 }
 
+// --- Space tab ---
+function getSpaceTravelTime() {
+    // Each speed level reduces travel time by 15%
+    return SPACE_TRAVEL_TIME_BASE * Math.pow(0.85, spaceTravelSpeedLevel);
+}
+
+function getSpaceMiningTime() {
+    // Each mining speed level reduces mining time by 10%
+    return SPACE_MINING_TIME_BASE * Math.pow(0.90, spaceMiningSpeedLevel);
+}
+
+function getSpaceDeuteriumCost() {
+    if (deuteriumProduction.eq(0)) return new Decimal(0);
+    const discount = Math.min(spaceDeuteriumDiscountLevel * 0.1, 0.9);
+    const baseCost = deuteriumProduction.times(SPACE_DEUTERIUM_COST_PERCENT);
+    return Decimal.floor(baseCost.times(1 - discount));
+}
+
+function getSpaceLootBonus() {
+    // Base loot percentage + fleet bonus + loot level bonus
+    const fleetBonus = 1 + spaceFleetSize * SPACE_FLEET_MULTIPLIER;
+    const lootLevelBonus = 1 + spaceLootBonusLevel * 0.2;
+    return SPACE_LOOT_PERCENT * fleetBonus * lootLevelBonus;
+}
+
+function getFleetCost() {
+    return Decimal.floor(new Decimal(SPACE_FLEET_COST_BASE).times(Decimal.pow(2, spaceFleetSize)));
+}
+
+function startSpaceMission() {
+    if (missionState) return false;
+    const deutCost = getSpaceDeuteriumCost();
+    if (resources.deuterium.lt(deutCost)) return false;
+    resources.deuterium = resources.deuterium.sub(deutCost);
+
+    // Calculate asteroid resources based on current production rates
+    const lootMultiplier = getSpaceLootBonus();
+    // Add some randomness: multiply by random factor between 0.8 and 1.2
+    const randomFactor = 0.8 + Math.random() * 0.4;
+    const crystalGain = crystalProduction.times(lootMultiplier * randomFactor).floor();
+    const metalGain = metalProduction.times(lootMultiplier * randomFactor).floor();
+    const titaniteGain = titaniteProduction.times(lootMultiplier * randomFactor).floor();
+
+    missionState = {
+        stage: 'traveling',
+        progress: 0,
+        asteroidResources: {
+            crystal: crystalGain.toNumber(),
+            metal: metalGain.toNumber(),
+            titanite: titaniteGain.toNumber()
+        },
+        travelTime: getSpaceTravelTime(),
+        miningTime: getSpaceMiningTime()
+    };
+    return true;
+}
+
+function updateSpaceMission(dt) {
+    if (!missionState) return;
+
+    missionState.progress += dt;
+
+    if (missionState.stage === 'traveling') {
+        if (missionState.progress >= missionState.travelTime) {
+            missionState.stage = 'mining';
+            missionState.progress = 0;
+        }
+    } else if (missionState.stage === 'mining') {
+        if (missionState.progress >= missionState.miningTime) {
+            // Récolte
+            const res = missionState.asteroidResources;
+            resources.crystal = resources.crystal.add(res.crystal);
+            resources.metal = resources.metal.add(res.metal);
+            resources.titanite = resources.titanite.add(res.titanite);
+
+            // Retour
+            missionState.stage = 'returning';
+            missionState.progress = 0;
+        }
+    } else if (missionState.stage === 'returning') {
+        if (missionState.progress >= missionState.travelTime) {
+            totalAsteroidsMined++;
+            missionState = null;
+            return true;
+        }
+    }
+    return false;
+}
 
 // --- Production ---
 function recalcProduction() {
@@ -571,6 +683,13 @@ function getSaveData() {
         naniteBuilding3,
         spaceTabUnlocked,
         numberNotation,
+        spaceFleetSize,
+        spaceMiningSpeedLevel,
+        spaceTravelSpeedLevel,
+        spaceLootBonusLevel,
+        spaceDeuteriumDiscountLevel,
+        missionState: missionState ? {...missionState} : null,
+        totalAsteroidsMined,
         timestamp: Date.now()
     };
 }
@@ -627,6 +746,17 @@ function loadSaveData(data) {
         naniteBuilding3 = data.naniteBuilding3 || false;
         spaceTabUnlocked = data.spaceTabUnlocked || false;
         if (data.numberNotation) numberNotation = data.numberNotation;
+        spaceFleetSize = data.spaceFleetSize || 0;
+        spaceMiningSpeedLevel = data.spaceMiningSpeedLevel || 0;
+        spaceTravelSpeedLevel = data.spaceTravelSpeedLevel || 0;
+        spaceLootBonusLevel = data.spaceLootBonusLevel || 0;
+        spaceDeuteriumDiscountLevel = data.spaceDeuteriumDiscountLevel || 0;
+        if (data.missionState) {
+            missionState = data.missionState;
+        } else {
+            missionState = null;
+        }
+        totalAsteroidsMined = data.totalAsteroidsMined || 0;
         return true;
     } catch (e) {
         console.error(e);
@@ -670,6 +800,13 @@ function resetGame() {
     naniteBuilding3 = false;
     spaceTabUnlocked = false;
     numberNotation = 'standard';
+    spaceFleetSize = 0;
+    spaceMiningSpeedLevel = 0;
+    spaceTravelSpeedLevel = 0;
+    spaceLootBonusLevel = 0;
+    spaceDeuteriumDiscountLevel = 0;
+    missionState = null;
+    totalAsteroidsMined = 0;
     resetAchievements();
     recalcProduction();
 }
