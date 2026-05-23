@@ -353,7 +353,7 @@ const naniteBuildingsData = [
     {
         id: 'spaceport',
         name: 'Spaceport',
-        desc: 'Unlocks the Spaceship tab.[TBC]', // TODO
+        desc: 'Unlocks the Spaceship tab.',
         requiredPlantLevel: 3,
         cost: {crystal: 99e9, metal: 99e9, deuterium: 9e6, titanite: 99e9},
         isBought() {

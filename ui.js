@@ -196,18 +196,15 @@ function buildTabSpace() {
     const tab = document.getElementById('tab-space');
     if (!tab) return;
     tab.innerHTML = `
+        <div class="panel-section space-mining">
+          <div class="section-title">Space Mining</div>
+          <div id="spaceMissionStatus"> ${missionState ? renderMissionStatus() : 'No active mission.'} </div>
+          <button class="mine-buy-btn" id="launchMissionBtn" ${missionState ? 'disabled' : ''}>Launch Mission (${formatNumber(getSpaceDeuteriumCost())} deuterium)</button>
+        </div>
+        <button class="mine-buy-btn" id="toggleAutoLaunchBtn" style="display:none;"> ${spaceAutoLaunch ? 'Auto ON' : 'Auto OFF'} </button>
         <div class="panel-section">
-            <div class="section-title">Space Mining</div>
-            <div id="spaceMissionStatus">
-                ${missionState ? renderMissionStatus() : 'No active mission.'}
-            </div>
-        <button class="mine-buy-btn" id="launchMissionBtn" ${missionState ? 'disabled' : ''}>Launch Mission (${formatNumber(getSpaceDeuteriumCost())} deuterium)</button>        </div>
-        <button class="mine-buy-btn" id="toggleAutoLaunchBtn" style="display:none;">
-            ${spaceAutoLaunch ? 'Auto ON' : 'Auto OFF'}
-        </button>
-        <div class="panel-section">
-            <div class="section-title">Space Upgrades</div>
-            <div class="upgrades-grid" id="spaceUpgradesGrid"></div>
+          <div class="section-title">Space Upgrades</div>
+          <div class="upgrades-grid" id="spaceUpgradesGrid"></div>
         </div>
     `;
 
@@ -923,7 +920,7 @@ function updateUI() {
     }
     const autoBtn = document.getElementById('toggleAutoLaunchBtn');
     if (autoBtn) {
-        autoBtn.style.display = (spaceFleetSize >= 2 && !missionState) ? '' : 'none';
+        autoBtn.style.display = (spaceFleetSize >= 2) ? '' : 'none';
         autoBtn.textContent = spaceAutoLaunch ? 'Auto ON' : 'Auto OFF';
     }
 

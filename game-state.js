@@ -1,5 +1,5 @@
 /*TODO change version*/
-const GAME_VERSION = "a13";
+const GAME_VERSION = "a13.1";
 const GITHUB_PAGE_URL = "https://github.com/opioid-abuser/mines-corps";
 
 // Settings

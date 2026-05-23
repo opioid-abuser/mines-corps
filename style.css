@@ -487,6 +487,14 @@ body {
     border-left: 4px solid #f1c40f;
 }
 
+#nanitePlantGrid .mine-cost-display {
+    font-size: 0.7rem;
+    max-width: 7rem;
+    word-break: normal;
+    white-space: normal;
+    line-height: 1.2rem;
+}
+
 /* Space tab */
 #tab-space .progress-bar {
     width: 100%;
@@ -512,9 +520,17 @@ body {
     background: #6c3483;
 }
 
+#toggleAutoLaunchBtn {
+    margin: 0 0 0.5rem 0;
+}
+
 #toggleAutoLaunchBtn.active {
     background: #4a5a4a;
     border-color: #6a7a6a;
+}
+
+.space-mining {
+    margin-bottom: 0.1rem;
 }
 
 #game-footer {
