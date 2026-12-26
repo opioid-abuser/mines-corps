@@ -85,6 +85,11 @@ function startGame() {
     checkAchievements(true);
 
     recalcProduction();
+
+    // Offline progress
+    const offline = applyOfflineProgress();
+    if (offline) showOfflineToast(offline);
+
     updateUI();
     startAutoSave();
     requestAnimationFrame(gameLoop);

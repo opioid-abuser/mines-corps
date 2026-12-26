@@ -1,3 +1,8 @@
+## Version 15
+- Added offline progress
+    - Resources and automations keep progressing while away (capped at 8 hours)
+    - Shows a welcome-back summary toast on return
+
 ## Version 14
 - Bug fixes
     - Fixed cost table showing incorrect values and growth rates

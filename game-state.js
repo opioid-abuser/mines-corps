@@ -1,4 +1,4 @@
-const GAME_VERSION = "a14";
+const GAME_VERSION = "a15";
 const GITHUB_PAGE_URL = "https://github.com/opioid-abuser/mines-corps";
 
 // Settings
@@ -647,6 +647,75 @@ function formatNumber(dec, precision = 2) {
     return scaled.toFixed(finalPrecision) + suffixes[tier];
 }
 
+// --- Offline progress ---
+const OFFLINE_PROGRESS_MAX_MS = 8 * 60 * 60 * 1000; // cap at 8 hours
+const OFFLINE_STEP_MS = 1000; // simulation step (1 second)
+let offlineProgressSummary = null; // gains summary, set on load
+let lastOfflineElapsedMs = 0; // ms elapsed since last save
+
+function applyOfflineProgress() {
+    const elapsed = Math.min(lastOfflineElapsedMs, OFFLINE_PROGRESS_MAX_MS);
+    lastOfflineElapsedMs = 0;
+    offlineProgressSummary = null;
+    if (elapsed < 1000) return null; // ignore absences under 1 second
+
+    const start = {
+        crystal: resources.crystal,
+        metal: resources.metal,
+        deuterium: resources.deuterium,
+        energy: resources.energy,
+        titanite: resources.titanite
+    };
+
+    let t = 0;
+    while (t < elapsed) {
+        const dtMs = Math.min(OFFLINE_STEP_MS, elapsed - t);
+        const dt = dtMs / 1000;
+        t += dtMs;
+
+        // Production (mirrors the game loop)
+        resources.crystal = resources.crystal.add(crystalProduction.times(dt));
+        resources.metal = resources.metal.add(metalProduction.times(dt));
+        if (deuteriumUnlocked) {
+            resources.deuterium = resources.deuterium.add(deuteriumProduction.times(dt));
+            resources.deuterium = Decimal.min(resources.deuterium, getMaxDeuterium());
+            if (powerPlantLevel > 0) {
+                const consume = deuteriumConsumption.times(dt);
+                const actual = Decimal.min(resources.deuterium, consume);
+                resources.deuterium = resources.deuterium.sub(actual);
+                if (actual.gt(0)) {
+                    const ratio = actual.div(consume);
+                    resources.energy = resources.energy.add(energyProduction.times(dt).times(ratio));
+                }
+                resources.energy = Decimal.min(resources.energy, getMaxEnergy());
+            }
+        }
+        if (titaniteUnlocked) {
+            resources.titanite = resources.titanite.add(titaniteProduction.times(dt));
+        }
+
+        totalProduced.crystal += crystalProduction.times(dt).toNumber();
+        totalProduced.metal += metalProduction.times(dt).toNumber();
+        if (deuteriumUnlocked) totalProduced.deuterium += deuteriumProduction.times(dt).toNumber();
+        if (titaniteUnlocked) totalProduced.titanite += titaniteProduction.times(dt).toNumber();
+
+        processAutomations(t);
+    }
+
+    // Reset automation clocks to the game-loop time scale
+    automations.forEach(a => { a.lastTick = 0; });
+
+    offlineProgressSummary = {
+        seconds: elapsed / 1000,
+        crystal: resources.crystal.sub(start.crystal),
+        metal: resources.metal.sub(start.metal),
+        deuterium: resources.deuterium.sub(start.deuterium),
+        energy: resources.energy.sub(start.energy),
+        titanite: resources.titanite.sub(start.titanite)
+    };
+    return offlineProgressSummary;
+}
+
 // --- Sauvegarde ---
 function getSaveData() {
     return {
@@ -762,7 +831,13 @@ function saveToLocalStorage() {
 function loadFromLocalStorage() {
     const saved = localStorage.getItem('minesHexSave');
     if (!saved) return false;
-    return loadSaveData(JSON.parse(saved));
+    let data;
+    try { data = JSON.parse(saved); } catch (e) { return false; }
+    const ok = loadSaveData(data);
+    if (ok) {
+        lastOfflineElapsedMs = data.timestamp ? Math.max(0, Date.now() - data.timestamp) : 0;
+    }
+    return ok;
 }
 
 function resetGame() {

@@ -975,6 +975,41 @@ function showAchievementToast(achievement) {
     container.appendChild(toast);
 }
 
+function formatOfflineDuration(seconds) {
+    const s = Math.floor(seconds);
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    if (h > 0) return `${h}h ${m}m`;
+    if (m > 0) return `${m}m ${sec}s`;
+    return `${sec}s`;
+}
+
+function showOfflineToast(summary) {
+    if (!summary) return;
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+
+    const parts = [];
+    if (summary.crystal.gt(0)) parts.push(`${formatNumber(summary.crystal)} 💎`);
+    if (summary.metal.gt(0)) parts.push(`${formatNumber(summary.metal)} ⚙️`);
+    if (summary.deuterium.gt(0)) parts.push(`${formatNumber(summary.deuterium)} 💧`);
+    if (summary.energy.gt(0)) parts.push(`${formatNumber(summary.energy)} ⚡`);
+    if (summary.titanite.gt(0)) parts.push(`${formatNumber(summary.titanite)} 🔶`);
+    const gainsText = parts.length > 0 ? parts.join(', ') : 'no resources';
+    const timeText = formatOfflineDuration(summary.seconds);
+
+    const toast = document.createElement('div');
+    toast.className = 'toast offline-toast';
+    toast.innerHTML = `
+        <span>💤 <strong>Welcome back!</strong><br><small>Offline for ${timeText}: +${gainsText}</small></span>
+        <button class="toast-close">&times;</button>
+    `;
+    toast.querySelector('.toast-close').addEventListener('click', () => toast.remove());
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 15000);
+}
+
 // Événements globaux (sauvegarde)
 function initGlobalEvents() {
     const floatingBtn = document.getElementById('saveFloatingBtn');
