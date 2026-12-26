@@ -22,7 +22,7 @@ const achievements = [
 
     // --- Mines deutérium (production) ---
     ...[8,12,25,50,100,200,300,400].map((n,i) => ({
-        id: `mineSpecial${n}`,
+        id: `mineDeuterium${n}`,
         name: `Looking for Deut ${i + 1}`,
         desc: `${n} deuterium mines`,
         condition: () => (minesCount.deuterium) >= n,
@@ -115,7 +115,7 @@ const achievements = [
 
     // --- Mines titanite (production) ---
     ...[8,12,25,50,100,200,300,400].map((n,i) => ({
-        id: `mineSpecial${n}`,
+        id: `mineTitanite${n}`,
         name: `Titanite Specialist ${i + 1}`,
         desc: `${n} Titanite mines`,
         condition: () => (minesCount.titanite) >= n,
@@ -348,7 +348,7 @@ const achievements = [
         id: 'achNaniteBuilding3',
         name: 'Nanite Factory 3',
         desc: 'Unlock the third level of the nanite factory',
-        condition: () => naniteBuilding2,
+        condition: () => naniteBuilding3,
         reward() {
             achievementBonuses.deuteriumStorage += 0.30;
         },

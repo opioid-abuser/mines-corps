@@ -152,7 +152,7 @@ function buildTabTitanite() {
             <div class="mine-item">
                 <div class="mine-info">
                     <span class="mine-label titanite-color">🔶 Titanite</span>
-                    <span class="mine-count" id="mineCountTitanite">0<span> 
+                    <span class="mine-count" id="mineCountTitanite">0</span>
                 </div>
                 <div class="mine-action">
                     <button class="mine-buy-btn" id="buyTitaniteBtn">Buy</button>
@@ -477,10 +477,12 @@ function upgradeDeuteriumStorageAction() {
 
 function generateCostTable() {
     const COST_GROWTH = 1.15;
+    const COST_GROWTH_DEUTERIUM = 1.65;
+    const COST_GROWTH_TITANITE = 1.64;
     const BASE_COST_CRYSTAL = 10;
     const BASE_COST_METAL = 10;
     const BASE_COST_DEUTERIUM = { crystal: 100, metal: 50 };
-    const BASE_COST_TITANITE = { crystal: 500, metal: 250, deuterium: 100 };
+    const BASE_COST_TITANITE = { crystal: 5000, metal: 2500, deuterium: 1000 };
 
     // Fonction utilitaire pour calculer un coût formaté
     function cost(base, growth, level) {
@@ -494,11 +496,11 @@ function generateCostTable() {
     for (let n = 0; n < 50; n++) {
         const c = cost(BASE_COST_CRYSTAL, COST_GROWTH, n);
         const m = cost(BASE_COST_METAL, COST_GROWTH, n);
-        const dC = cost(BASE_COST_DEUTERIUM.crystal, COST_GROWTH, n);
-        const dM = cost(BASE_COST_DEUTERIUM.metal, COST_GROWTH, n);
-        const tC = cost(BASE_COST_TITANITE.crystal, COST_GROWTH, n);
-        const tM = cost(BASE_COST_TITANITE.metal, COST_GROWTH, n);
-        const tD = cost(BASE_COST_TITANITE.deuterium, COST_GROWTH, n);
+        const dC = cost(BASE_COST_DEUTERIUM.crystal, COST_GROWTH_DEUTERIUM, n);
+        const dM = cost(BASE_COST_DEUTERIUM.metal, COST_GROWTH_DEUTERIUM, n);
+        const tC = cost(BASE_COST_TITANITE.crystal, COST_GROWTH_TITANITE, n);
+        const tM = cost(BASE_COST_TITANITE.metal, COST_GROWTH_TITANITE, n);
+        const tD = cost(BASE_COST_TITANITE.deuterium, COST_GROWTH_TITANITE, n);
         html += `<tr>
             <td>${n}</td>
             <td>${formatNumber(c)}</td>
@@ -513,8 +515,7 @@ function generateCostTable() {
     if (typeof upgradesData !== 'undefined') {
         upgradesData.forEach(up => {
             if (up.baseCostCrystal === undefined && up.baseCostMetal === undefined) return;
-            html += `<h4>${up.name}</h4><table><tr><th>Niveau</th><th>    html += '<h4>Mines</h4><table><tr><th>Niveau</th><th>Crystal (💎)</th><th>Iron (⚙️)</th><th>Deuterium (💧/⚙️)</th><th>Titanite (💎/⚙️/💧)</th></tr>';
-</th><th>Iron</th></tr>`;
+            html += `<h4>${up.name}</h4><table><tr><th>Niveau</th><th>Crystal (💎)</th><th>Iron (⚙️)</th></tr>`;
             for (let level = 0; level < 50; level++) {
                 if (level >= up.maxLevel) break; // s'arrêter au niveau max
                 const cCost = cost(up.baseCostCrystal, up.costMult, level);

@@ -1,5 +1,4 @@
-/*TODO change version*/
-const GAME_VERSION = "a13.1";
+const GAME_VERSION = "a14";
 const GITHUB_PAGE_URL = "https://github.com/opioid-abuser/mines-corps";
 
 // Settings
@@ -111,7 +110,7 @@ function getCostTitaniteMine() {
     return {
         crystal: Decimal.max(1, new Decimal(BASE_COST_TITANITE.crystal).times(Decimal.pow(COST_GROWTH_TITANITE, count)).times(1 - reduction)),
         metal: Decimal.max(1, new Decimal(BASE_COST_TITANITE.metal).times(Decimal.pow(COST_GROWTH_TITANITE, count)).times(1 - reduction)),
-        deuterium: Decimal.max(1, new Decimal(BASE_COST_TITANITE.deuterium).times(Decimal.pow(COST_GROWTH, count)).times(1 - reduction))
+        deuterium: Decimal.max(1, new Decimal(BASE_COST_TITANITE.deuterium).times(Decimal.pow(COST_GROWTH_TITANITE, count)).times(1 - reduction))
     };
 }
 
@@ -135,8 +134,8 @@ function checkNaniteUnlock() {
 }
 
 // --- Automatisations ---
-AUTOMATION_COST_ENERGY = new Decimal(1900);
-AUTOMATION_COST_TITANITE = new Decimal(2900000);
+const AUTOMATION_COST_ENERGY = new Decimal(1900);
+const AUTOMATION_COST_TITANITE = new Decimal(2900000);
 const automations = [
     {
         id: 'autoCrystal',
@@ -149,7 +148,6 @@ const automations = [
         unlocked: false,
         active: false,
         lastTick: 0,
-        interval: 1000,
         requires: null
     },
     {
@@ -163,7 +161,6 @@ const automations = [
         unlocked: false,
         active: false,
         lastTick: 0,
-        interval: 1000,
         requires: null
     },
     {
@@ -177,7 +174,6 @@ const automations = [
         unlocked: false,
         active: false,
         lastTick: 0,
-        interval: 1000,
         requires: 'deuteriumUnlocked'
     },
     {
@@ -191,7 +187,6 @@ const automations = [
         unlocked: false,
         active: false,
         lastTick: 0,
-        interval: 1000,
         requires: 'titaniteUnlocked'
     },
     {
@@ -205,7 +200,6 @@ const automations = [
         unlocked: false,
         active: false,
         lastTick: 0,
-        interval: 1000,
         requires: null
     },
     {
@@ -219,7 +213,6 @@ const automations = [
         unlocked: false,
         active: false,
         lastTick: 0,
-        interval: 1000,
         requires: null
     },
     {
@@ -233,7 +226,6 @@ const automations = [
         unlocked: false,
         active: false,
         lastTick: 0,
-        interval: 1000,
         requires: null
     },
     {
@@ -247,7 +239,6 @@ const automations = [
         unlocked: false,
         active: false,
         lastTick: 0,
-        interval: 1000,
         requires: null
     }
 ];

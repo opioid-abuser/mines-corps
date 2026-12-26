@@ -1,3 +1,11 @@
+## Version 14
+- Bug fixes
+    - Fixed cost table showing incorrect values and growth rates
+    - Fixed duplicate achievement IDs (deuterium vs titanite)
+    - Fixed Nanite Factory 3 unlock condition
+    - Fixed titanite mine deuterium cost growth
+    - Removed dead automation interval field
+
 ## Version 13
 - Balance changes
     - Reduce prices formula of certain upgrades
